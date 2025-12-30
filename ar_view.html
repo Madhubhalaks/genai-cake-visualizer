@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Cake Cylinder Viewer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #272744; }
+    #renderCanvas { width: 100vw; height: 88vh; display: block; }
+  </style>
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+</head>
+<body>
+  <canvas id="renderCanvas"></canvas>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const textureUrl = params.get('texture');
+    const topUrl = params.get('top'); // get top image
+
+    if (!textureUrl || !topUrl) {
+        alert("Missing cake texture or top image URL!");
+    } else {
+      const canvas = document.getElementById("renderCanvas");
+      const engine = new BABYLON.Engine(canvas, true);
+
+      const createScene = function () {
+        const scene = new BABYLON.Scene(engine);
+        scene.clearColor = new BABYLON.Color4(0.15, 0.15, 0.23, 1);
+
+        // Camera
+        const camera = new BABYLON.ArcRotateCamera("Camera",
+          Math.PI/2, Math.PI/2.4, 2.7, BABYLON.Vector3.Zero(), scene);
+        camera.attachControl(canvas, true);
+
+        // Lighting
+        new BABYLON.HemisphericLight("light", new BABYLON.Vector3(0, 1, 0), scene);
+
+        // Cake as cylindrical side
+        const cakeCylinder = BABYLON.MeshBuilder.CreateCylinder("cakeCylinder", {
+          diameter: 2.2,
+          height: 1.2,
+          tessellation: 140
+        }, scene);
+
+        const mat = new BABYLON.StandardMaterial("cakeMat", scene);
+        mat.diffuseTexture = new BABYLON.Texture(textureUrl, scene); // AI-cake side
+        mat.specularColor = new BABYLON.Color3(0.4, 0.4, 0.4);
+        cakeCylinder.material = mat;
+
+        // Cake Top
+        const cakeTop = BABYLON.MeshBuilder.CreateDisc("cakeTop", {
+          radius: 1.1, tessellation: 90
+        }, scene);
+
+        const cakeTopMat = new BABYLON.StandardMaterial("cakeTopMat", scene);
+        cakeTopMat.diffuseTexture = new BABYLON.Texture(topUrl, scene);
+        cakeTop.material = cakeTopMat;
+        cakeTop.position.y = 0.6 + 0.001; // Place it right above cylinder
+        cakeTop.rotation.x = Math.PI/2;
+
+        return scene;
+      };
+
+      const scene = createScene();
+      engine.runRenderLoop(() => scene.render());
+      window.addEventListener("resize", () => engine.resize());
+    }
+  </script>
+</body>
+</html>
